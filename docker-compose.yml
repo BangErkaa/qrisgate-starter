@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: qrisgate-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-qrisgate}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-qrisgate_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-qrisgate}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - qrisgate_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-qrisgate} -d ${POSTGRES_DB:-qrisgate}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  qrisgate_pgdata:

@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-serif), ui-serif, Georgia, serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --bg-canvas: #f6f5f1;
+  --bg-surface: #ffffff;
+  --bg-sand: #efede6;
+  --bg-pine: #121c18;
+  --bg-pine-elevated: #1a2822;
+  --border-stone: #e5e2d9;
+  --border-stone-strong: #d5d0c4;
+  --ink-primary: #121c18;
+  --ink-secondary: #525c57;
+  --ink-muted: #7c8580;
+  --accent-teal: #0d6e52;
+  --accent-teal-soft: #e7f4ef;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.card-treasury {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-stone);
+  box-shadow:
+    0 1px 2px rgba(18, 28, 24, 0.03),
+    0 10px 28px -18px rgba(18, 28, 24, 0.08);
+}
+
+.card-treasury-flat {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-stone);
+}

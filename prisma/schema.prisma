@@ -1,0 +1,245 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  MERCHANT
+  ADMIN
+}
+
+enum GatewayProvider {
+  ANDROID_NOTIFY
+  SHOPEEPAY_PORTAL
+  GOPAY_PORTAL
+  SIMULATOR
+}
+
+enum GatewaySubProvider {
+  BCA_MERCHANT
+  DANA_BISNIS
+  LIVIN_MERCHANT
+  BNI_MERCHANT
+  BRI_MERCHANT
+  GOPAY_MERCHANT
+  SHOPEEPAY_PARTNER
+  GENERIC_QRIS
+}
+
+enum GatewayStatus {
+  READY
+  NEEDS_QRIS
+  SESSION_EXPIRED
+  OFFLINE
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+}
+
+enum MutationStatus {
+  UNMATCHED
+  MATCHED
+  IGNORED
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+}
+
+enum LogLevel {
+  INFO
+  WARN
+  ERROR
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String
+  role         UserRole @default(MERCHANT)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions          Session[]
+  gateways          Gateway[]
+  apiKeys           ApiKey[]
+  payments          Payment[]
+  incomingMutations IncomingMutation[]
+  webhookConfig     WebhookConfig?
+  webhookDeliveries WebhookDelivery[]
+  gatewayLogs       GatewayLog[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Gateway {
+  id                   String             @id @default(cuid())
+  userId               String
+  name                 String
+  provider             GatewayProvider    @default(ANDROID_NOTIFY)
+  subProvider          GatewaySubProvider @default(BCA_MERCHANT)
+  staticQris           String?            @db.Text
+  merchantName         String?
+  merchantCity         String?
+  nmid                 String?
+  encryptedCredentials String?            @db.Text
+  deviceKeyHash        String?            @unique
+  deviceKeyPrefix      String?
+  isActive             Boolean            @default(false)
+  status               GatewayStatus      @default(NEEDS_QRIS)
+  lastHeartbeatAt      DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments          Payment[]
+  incomingMutations IncomingMutation[]
+  logs              GatewayLog[]
+
+  @@index([userId, isActive])
+}
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  name       String
+  keyPrefix  String
+  keyHash    String    @unique
+  isActive   Boolean   @default(true)
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  userId            String
+  gatewayId         String
+  reference         String
+  baseAmount        Int
+  uniqueCode        Int
+  payAmount         Int
+  qrisString        String        @db.Text
+  status            PaymentStatus @default(PENDING)
+  expiresAt         DateTime
+  paidAt            DateTime?
+  payerName         String?
+  paymentSource     String?
+  matchedMutationId String?       @unique
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gateway           Gateway           @relation(fields: [gatewayId], references: [id], onDelete: Cascade)
+  matchedMutation   IncomingMutation? @relation(fields: [matchedMutationId], references: [id], onDelete: SetNull)
+  webhookDeliveries WebhookDelivery[]
+
+  @@unique([userId, reference])
+  @@index([gatewayId, status, payAmount])
+  @@index([userId, status, createdAt])
+}
+
+model IncomingMutation {
+  id           String         @id @default(cuid())
+  userId       String
+  gatewayId    String
+  provider     String
+  providerTxId String
+  amount       Int
+  rawTitle     String?
+  rawBody      String?        @db.Text
+  payerName    String?
+  sourceApp    String?
+  receivedAt   DateTime       @default(now())
+  status       MutationStatus @default(UNMATCHED)
+  createdAt    DateTime       @default(now())
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gateway        Gateway  @relation(fields: [gatewayId], references: [id], onDelete: Cascade)
+  matchedPayment Payment?
+
+  @@unique([gatewayId, providerTxId])
+  @@index([userId, receivedAt])
+  @@index([gatewayId, amount, status])
+}
+
+model WebhookConfig {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  url             String
+  encryptedSecret String   @db.Text
+  secretPrefix    String
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model WebhookDelivery {
+  id             String                @id @default(cuid())
+  userId         String
+  paymentId      String
+  eventId        String                @unique
+  eventType      String                @default("payment.paid")
+  targetUrl      String
+  payloadJson    String                @db.Text
+  status         WebhookDeliveryStatus @default(PENDING)
+  attempts       Int                   @default(0)
+  maxAttempts    Int                   @default(6)
+  lastHttpStatus Int?
+  lastResponse   String?               @db.Text
+  lastError      String?               @db.Text
+  nextRetryAt    DateTime?
+  deliveredAt    DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status, nextRetryAt])
+}
+
+model GatewayLog {
+  id        String   @id @default(cuid())
+  userId    String
+  gatewayId String?
+  level     LogLevel @default(INFO)
+  event     String
+  message   String
+  metaJson  String?  @db.Text
+  createdAt DateTime @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gateway Gateway? @relation(fields: [gatewayId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([gatewayId, createdAt])
+}
