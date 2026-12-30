@@ -105,13 +105,7 @@ curl -X POST http://localhost:3000/api/v1/payments \
 
 ---
 
-## Ide Pengembangan Lanjutan
 
-Versi **Starter** ini sengaja dibuat ramping agar mudah dipelajari dan dimodifikasi. Beberapa ide yang bisa Anda kembangkan sendiri:
-- Menambahkan adaptor portal merchant lain (ShopeePay Partner, Grab Merchant, dll).
-- Menambahkan sistem paket langganan / multi-tenant billing & voucher redeem.
-- Menambahkan verifikasi OTP Email, Reset Kata Sandi, dan 2FA TOTP.
-- Menambahkan Rate Limiting, Security Headers, dan Cloudflare Tunnel.
 
 ---
 
